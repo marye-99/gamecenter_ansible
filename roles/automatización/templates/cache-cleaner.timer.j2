@@ -1,0 +1,10 @@
+[Unit]
+Description=Ejecuta limpieza de cache cada noche
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+Unit=cache-cleaner.service
+
+[Install]
+WantedBy=timers.target

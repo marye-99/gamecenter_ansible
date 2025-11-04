@@ -1,0 +1,37 @@
+# roles/seguridad/tasks/main.yml
+- name: Habilitar UFW
+  ansible.builtin.command: ufw enable
+  become: yes
+
+- name: Permitir SSH
+  ansible.builtin.ufw:
+    rule: allow
+    port: 22
+    proto: tcp
+
+- name: Permitir puerto del Game Center
+  ansible.builtin.ufw:
+    rule: allow
+    port: 3000
+    proto: tcp
+
+- name: Bloquear todo el tráfico entrante por defecto
+  ansible.builtin.ufw:
+    state: enabled
+    default: deny
+    direction: incoming
+
+- name: Permitir puerto del juego en Windows Firewall
+  ansible.windows.win_firewall_rule:
+    name: "Game Center"
+    enable: yes
+    direction: in
+    action: allow
+    protocol: TCP
+    localport: 3000
+    
+- name: Instalar ClamAV
+  ansible.builtin.apt:
+    name: clamav
+    state: present
+  become: yes

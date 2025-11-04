@@ -1,0 +1,58 @@
+---
+- name: Asegurar herramienta fstrim instalada
+  ansible.builtin.package:
+    name: util-linux
+    state: present
+
+- name: Habilitar y arrancar fstrim.timer (optimiza SSD semanalmente)
+  ansible.builtin.systemd_service:
+    name: fstrim.timer
+    state: started
+    enabled: true
+  ignore_errors: yes  # Por si la distro lo maneja distinto
+
+- name: Crear directorios útiles
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /data
+    - /backups
+
+# --- Montaje de disco extra (si está declarado) ---
+- name: Comprobar si se definió un dispositivo extra
+  ansible.builtin.assert:
+    that:
+      - extra_disk.device is defined
+    success_msg: "variable extra_disk.device definida (puede estar vacía)"
+    fail_msg: "Falta variable extra_disk.device"
+  changed_when: false
+
+- name: Saltar si no hay disco extra configurado
+  ansible.builtin.meta: end_task
+  when: extra_disk.device | length == 0
+
+- name: Crear filesystem si el disco no tiene (NO destructivo si ya existe)
+  community.general.filesystem:
+    fstype: "{{ extra_disk.fstype }}"
+    dev: "{{ extra_disk.device }}"
+    force: no
+
+- name: Crear punto de montaje
+  ansible.builtin.file:
+    path: "{{ extra_disk.mountpoint }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Montar y persistir en fstab
+  ansible.posix.mount:
+    path: "{{ extra_disk.mountpoint }}"
+    src: "{{ extra_disk.device }}"
+    fstype: "{{ extra_disk.fstype }}"
+    opts: "{{ extra_disk.opts }}"
+    state: mounted

@@ -1,0 +1,6 @@
+# politicas_usuarios.yml
+- name: Administración de usuarios y permisos
+  hosts: all
+  become: yes
+  roles:
+    - politicas_usuarios

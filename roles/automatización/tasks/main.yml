@@ -1,0 +1,38 @@
+---
+- name: Programar tareas cron declarativas
+  ansible.builtin.cron:
+    name: "{{ item.name }}"
+    minute: "{{ item.minute }}"
+    hour: "{{ item.hour }}"
+    user: root
+    job: "{{ item.job }}"
+    state: present
+  loop: "{{ cron_jobs }}"
+  tags: cron
+
+- name: Instalar servicio cache-cleaner
+  ansible.builtin.template:
+    src: cache-cleaner.service.j2
+    dest: /etc/systemd/system/cache-cleaner.service
+    owner: root
+    group: root
+    mode: "0644"
+  when: cache_cleaner_enabled
+
+- name: Instalar timer cache-cleaner
+  ansible.builtin.template:
+    src: cache-cleaner.timer.j2
+    dest: /etc/systemd/system/cache-cleaner.timer
+    owner: root
+    group: root
+    mode: "0644"
+  when: cache_cleaner_enabled
+
+- name: Recargar daemon y habilitar timer
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: cache-cleaner.timer
+    state: started
+    enabled: true
+  when: cache_cleaner_enabled
+  tags: systemd

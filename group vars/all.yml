@@ -1,0 +1,46 @@
+# ---- Variables comunes a ambos laboratorios ----
+common_packages:
+  - htop
+  - curl
+  - git
+
+# Servicios que queremos asegurar activos y al arranque
+services_required:
+  - ssh
+  # - nginx    # Descomenta si vas a probar con nginx instalado
+
+# Gestión de usuarios y grupos
+lab_groups:
+  - estudiantes
+  - instructores
+
+lab_users:
+  - { name: "alumno1",  groups: "estudiantes", shell: "/bin/bash" }
+  - { name: "alumno2",  groups: "estudiantes", shell: "/bin/bash" }
+  - { name: "docente1", groups: "instructores,sudo", shell: "/bin/bash" }
+
+# Políticas de seguridad (umask y límites)
+default_umask: "027"
+limits_hard_nofile: 65536
+limits_soft_nofile: 16384
+
+# Automatización
+cron_jobs:
+  - name: "backup_logs_diario"
+    minute: "0"
+    hour: "2"
+    job: 'tar -czf /var/backups/logs-$(date +\%F).tar.gz /var/log 2>/dev/null'
+
+# systemd timer para limpieza de cache de juegos (útil en Pop!_OS)
+cache_cleaner_enabled: true
+cache_cleaner_paths:
+  - "/var/cache/apt/archives"
+  - "/home/*/.cache"
+
+# Almacenamiento
+# Si tienes un disco extra, define device y mountpoint. Si no, queda vacío y las tareas se saltan.
+extra_disk:
+  device: ""           # ejemplo: "/dev/sdb"
+  fstype: "ext4"
+  mountpoint: "/data"
+  opts: "defaults,noatime"

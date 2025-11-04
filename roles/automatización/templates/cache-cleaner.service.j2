@@ -1,0 +1,6 @@
+[Unit]
+Description=Limpiar caches de laboratorio
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -lc 'for p in {{ cache_cleaner_paths | join(" ") }}; do rm -rf $p/* 2>/dev/null || true; done'

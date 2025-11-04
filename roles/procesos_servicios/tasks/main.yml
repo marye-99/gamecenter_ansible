@@ -1,0 +1,32 @@
+---
+- name: Instalar paquetes básicos (htop, git, etc.)
+  ansible.builtin.package:
+    name: "{{ common_packages }}"
+    state: present
+  tags: install
+
+- name: Asegurar servicios críticos activos y habilitados
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: "{{ services_required }}"
+  ignore_errors: yes   # por si algún servicio no existe en una distro
+  tags: servicios
+
+- name: Ver procesos más consumidores (snapshot informativo)
+  ansible.builtin.shell: "ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%cpu | head -n 10"
+  register: topcpu
+  changed_when: false
+  tags: procesos
+
+- name: Mostrar top CPU (solo salida)
+  ansible.builtin.debug:
+    var: topcpu.stdout_lines
+  tags: procesos
+
+- name: Ajustar prioridad (nice) de journald si existe
+  ansible.builtin.shell: |
+    pidof systemd-journald >/dev/null 2>&1 && renice +5 -p $(pidof systemd-journald) || true
+  changed_when: false
+  tags: procesos

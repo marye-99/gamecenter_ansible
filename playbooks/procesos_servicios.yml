@@ -1,0 +1,6 @@
+# procesos_servicios.yml
+- name: Gestión de procesos y servicios
+  hosts: all
+  become: yes
+  roles:
+    - procesos_servicios

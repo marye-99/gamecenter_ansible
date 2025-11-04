@@ -1,0 +1,57 @@
+---
+- name: Crear grupos del laboratorio
+  ansible.builtin.group:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ lab_groups }}"
+
+- name: Crear usuarios del laboratorio
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    shell: "{{ item.shell }}"
+    groups: "{{ item.groups }}"
+    append: true
+    create_home: true
+    state: present
+  loop: "{{ lab_users }}"
+
+- name: Asegurar directorio compartido por estudiantes
+  ansible.builtin.file:
+    path: /srv/compartido
+    state: directory
+    owner: root
+    group: estudiantes
+    mode: "2775"     # setgid para mantener grupo
+  tags: permisos
+
+- name: Establecer umask por defecto en /etc/login.defs
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^UMASK\s+'
+    line: "UMASK\t{{ default_umask }}"
+    state: present
+    backrefs: yes
+
+- name: Definir límites de archivos (nofile) para todos
+  ansible.builtin.blockinfile:
+    path: /etc/security/limits.conf
+    marker: "# {mark} ANSIBLE LABS NOFILE"
+    block: |
+      * soft nofile {{ limits_soft_nofile }}
+      * hard nofile {{ limits_hard_nofile }}
+
+- name: Permitir a instructores usar sudo sin contraseña para systemctl (ejemplo)
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-instructores-systemctl
+    content: |
+      %instructores ALL=(ALL) NOPASSWD: /bin/systemctl
+    owner: root
+    group: root
+    mode: "0440"
+  notify: Validar sudoers
+  tags: seguridad
+
+# Handler local al rol
+- name: Validar sudoers
+  ansible.builtin.command: visudo -cf /etc/sudoers
+  changed_when: false

@@ -1,0 +1,8 @@
+---
+- name: Playbook de automatización
+  hosts: all
+  become: yes
+  tasks:
+    - name: Ejemplo de tarea
+      debug:
+        msg: "Este es un playbook de ejemplo"
